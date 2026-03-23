@@ -1,0 +1,6 @@
+{
+  "name": "paradigm-ai-mail-agent",
+  "version": "4.0.0",
+  "description": "Paradigm AI Mail Agent — independent Gmail agent backend",
+  "private": true
+}

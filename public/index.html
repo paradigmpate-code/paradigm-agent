@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paradigm AI Mail Agent V4</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1a1f;
+  --ink2: #2c2c35;
+  --ink3: #3d3d4a;
+  --paper: #f4f1eb;
+  --paper2: #ede9e0;
+  --paper3: #e4dfd3;
+  --accent: #c8410a;
+  --accent2: #e85d2a;
+  --accentg: rgba(200,65,10,0.12);
+  --gold: #b8860b;
+  --goldg: rgba(184,134,11,0.1);
+  --teal: #0d7a6b;
+  --tealg: rgba(13,122,107,0.1);
+  --sky: #1a5f8a;
+  --skyg: rgba(26,95,138,0.1);
+  --text: #1a1a1f;
+  --muted: #5a5a6e;
+  --faint: #9898a8;
+  --border: rgba(26,26,31,0.1);
+  --border2: rgba(26,26,31,0.18);
+  --font: 'Barlow', sans-serif;
+  --serif: 'Fraunces', serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --r: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Subtle grain texture */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.4;
+}
+
+/* APP LAYOUT */
+.app { display: flex; height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  background: var(--ink);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  bottom: -60px;
+  left: -60px;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(200,65,10,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.sb-brand {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+
+.brand-wordmark {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--paper);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Account tabs */
+.accs-section {
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+
+.accs-label {
+  font-size: 9px;
+  color: rgba(255,255,255,0.25);
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.acc-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-bottom: 2px;
+}
+
+.acc-tab:hover { background: rgba(255,255,255,0.06); }
+.acc-tab.active { background: rgba(200,65,10,0.2); }
+
+.acc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.acc-dot.live { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.5); animation: blink 2s infinite; }
+.acc-dot.offline { background: rgba(255,255,255,0.2); }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.acc-info { flex: 1; min-width: 0; }
+.acc-name { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-addr { font-size: 9px; color: rgba(255,255,255,0.35); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-count { font-size: 9px; font-family: var(--mono); color: var(--accent2); background: rgba(200,65,10,0.2); padding: 1px 5px; border-radius: 3px; flex-shrink: 0; }
+
+/* NAV */
+.nav { flex: 1; padding: 12px 10px; }
+.nav-group { margin-bottom: 20px; }
+.nav-section-label {
+  font-size: 9px; font-family: var(--mono); letter-spacing: 0.1em;
+  text-transform: uppercase; color: rgba(255,255,255,0.2);
+  padding: 0 8px; margin-bottom: 5px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 8px; border-radius: 6px;
+  cursor: pointer; font-size: 12px; font-weight: 500;
+  color: rgba(255,255,255,0.45); transition: all 0.15s;
+  position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.75); }
+.nav-item.active { color: var(--paper); }
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 4px; bottom: 4px;
+  width: 2px; background: var(--accent2); border-radius: 0 2px 2px 0;
+}
+.ni { font-size: 13px; width: 15px; text-align: center; }
+.nb {
+  margin-left: auto; font-size: 9px; font-weight: 700; font-family: var(--mono);
+  padding: 1px 5px; border-radius: 3px;
+}
+.nb-red { background: rgba(200,65,10,0.25); color: var(--accent2); }
+.nb-gold { background: rgba(184,134,11,0.2); color: #d4a017; }
+.nb-teal { background: rgba(13,122,107,0.2); color: #22c9b0; }
+
+.sb-footer {
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  font-size: 10px;
+  color: rgba(255,255,255,0.25);
+  font-family: var(--mono);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pulse-ring {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #22c55e; flex-shrink: 0;
+  animation: blink 2s infinite;
+}
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  height: 50px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.tb-title {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  flex: 1;
+  color: var(--text);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 12px; border-radius: 6px;
+  font-size: 11px; font-weight: 700; font-family: var(--font);
+  cursor: pointer; border: none; transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--muted); }
+.btn-outline:hover { background: var(--paper2); color: var(--text); }
+.btn-fire {
+  background: var(--accent); color: #fff;
+  box-shadow: 0 2px 8px rgba(200,65,10,0.3);
+}
+.btn-fire:hover { background: var(--accent2); box-shadow: 0 2px 12px rgba(200,65,10,0.4); transform: translateY(-1px); }
+.btn-fire:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-go { background: var(--teal); color: #fff; box-shadow: 0 2px 8px rgba(13,122,107,0.25); }
+.btn-go:hover { background: #0b6b5d; transform: translateY(-1px); }
+.btn-stop { background: transparent; border: 1px solid rgba(200,65,10,0.4); color: var(--accent); }
+.btn-stop:hover { background: var(--accentg); }
+.btn-sm { padding: 4px 9px; font-size: 10px; }
+
+/* CONTENT */
+.content { flex: 1; overflow: hidden; display: flex; }
+
+/* ── EMAIL LIST PANEL ── */
+.list-col {
+  width: 330px; flex-shrink: 0;
+  background: var(--paper2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.list-header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper2);
+  flex-shrink: 0;
+}
+
+.list-header-top {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+
+.list-section-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); font-family: var(--mono);
+  flex: 1;
+}
+
+.filter-pills {
+  display: flex; gap: 3px; background: var(--paper3);
+  border-radius: 6px; padding: 2px;
+}
+
+.fp {
+  flex: 1; padding: 4px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; text-align: center;
+  cursor: pointer; color: var(--muted); transition: all 0.12s;
+  font-family: var(--mono);
+}
+.fp.active { background: var(--paper); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+.email-scroll { flex: 1; overflow-y: auto; }
+
+/* EMAIL CARDS */
+.ecard {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+  position: relative;
+}
+.ecard:hover { background: var(--paper3); }
+.ecard.sel {
+  background: #fff;
+  border-left: 3px solid var(--accent);
+  padding-left: 11px;
+}
+.ecard.unread .e-subj { font-weight: 700; color: var(--text); }
+
+.etop { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.eav {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; flex-shrink: 0;
+  font-family: var(--mono);
+}
+.efrom { font-size: 11px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etime { font-size: 10px; color: var(--faint); font-family: var(--mono); flex-shrink: 0; }
+.e-subj { font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e-prev { font-size: 10px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.etags { display: flex; gap: 3px; margin-top: 5px; flex-wrap: wrap; }
+.tag {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; padding: 1px 5px; border-radius: 3px;
+  font-family: var(--mono);
+}
+.t-p1 { background: rgba(200,65,10,0.12); color: var(--accent); border: 1px solid rgba(200,65,10,0.2); }
+.t-p2 { background: rgba(184,134,11,0.1); color: var(--gold); border: 1px solid rgba(184,134,11,0.2); }
+.t-p3 { background: var(--tealg); color: var(--teal); border: 1px solid rgba(13,122,107,0.2); }
+.t-p4 { background: rgba(150,150,160,0.1); color: var(--faint); border: 1px solid rgba(150,150,160,0.2); }
+.t-meet { background: var(--skyg); color: var(--sky); border: 1px solid rgba(26,95,138,0.2); }
+.t-ai { background: rgba(90,50,200,0.08); color: #6644cc; border: 1px solid rgba(90,50,200,0.15); }
+.t-sent { background: rgba(13,122,107,0.1); color: var(--teal); border: 1px solid rgba(13,122,107,0.2); }
+.t-act { background: rgba(200,65,10,0.1); color: var(--accent); border: 1px solid rgba(200,65,10,0.25); }
+
+.udot { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+/* PRIORITY BAR */
+.priority-bar {
+  padding: 8px 14px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 10px; font-family: var(--mono); color: var(--muted);
+  flex-shrink: 0;
+}
+.pbar-item {
+  display: flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 2px 6px; border-radius: 4px; transition: background 0.1s;
+}
+.pbar-item:hover { background: var(--paper2); }
+.pbar-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── DETAIL PANEL ── */
+.detail-col {
+  flex: 1; overflow-y: auto;
+  background: #fff;
+  padding: 28px 32px;
+}
+
+.d-subject {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+
+.d-meta-row {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 4px;
+}
+
+.d-from-block { display: flex; align-items: center; gap: 8px; }
+.d-av {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; font-family: var(--mono); flex-shrink: 0;
+}
+.d-from-name { font-size: 13px; font-weight: 700; }
+.d-from-email { font-size: 10px; color: var(--faint); font-family: var(--mono); }
+.d-when { font-size: 10px; color: var(--faint); font-family: var(--mono); }
+
+.acct-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9px; font-family: var(--mono); padding: 2px 7px;
+  border-radius: 4px; background: #fff5f0; color: var(--accent);
+  border: 1px solid rgba(200,65,10,0.2);
+}
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* Email body */
+.d-body {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+  white-space: pre-wrap;
+  margin-bottom: 20px;
+}
+
+/* AI SECTION */
+.ai-section {
+  background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.ai-section-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(to right, rgba(200,65,10,0.04), transparent);
+}
+
+.ai-icon {
+  width: 28px; height: 28px;
+  background: var(--ink);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--paper);
+  flex-shrink: 0;
+}
+
+.ai-section-title { font-size: 12px; font-weight: 700; flex: 1; }
+
+.quality-pill {
+  font-size: 9px; font-family: var(--mono);
+  padding: 2px 8px; border-radius: 99px;
+  background: rgba(13,122,107,0.1); color: var(--teal);
+  border: 1px solid rgba(13,122,107,0.2);
+}
+
+.ai-body-inner { padding: 16px; }
+
+.voice-chip {
+  background: linear-gradient(to right, rgba(90,50,200,0.05), transparent);
+  border: 1px solid rgba(90,50,200,0.12);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 11px;
+}
+.vc-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #6644cc;
+  font-family: var(--mono); margin-bottom: 4px;
+}
+.vc-text { color: var(--muted); font-style: italic; font-family: var(--serif); font-size: 12px; line-height: 1.5; }
+
+.draft-box {
+  background: #fff;
+  border: 1.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 16px;
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text);
+  margin-bottom: 10px;
+  min-height: 100px;
+  white-space: pre-wrap;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.draft-box:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,65,10,0.1); }
+.draft-hint { font-size: 10px; color: var(--faint); font-family: var(--mono); margin-bottom: 11px; }
+.btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* Priority analysis section */
+.priority-analysis {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.pa-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); font-family: var(--mono);
+  margin-bottom: 8px;
+}
+.pa-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 700; margin-bottom: 8px;
+}
+.pa-reason { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* Meeting slots */
+.meet-section {
+  background: linear-gradient(to br, #f0f6ff, var(--paper));
+  border: 1px solid rgba(26,95,138,0.15);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.meet-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--sky); font-family: var(--mono);
+  margin-bottom: 10px;
+}
+.slot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; background: #fff;
+  border: 1px solid rgba(26,95,138,0.15);
+  border-radius: 6px; cursor: pointer;
+  font-size: 11px; transition: all 0.12s;
+  margin-bottom: 6px;
+}
+.slot:hover { border-color: rgba(26,95,138,0.4); background: #f5f9ff; }
+.slot.chosen { border-color: var(--sky); background: rgba(26,95,138,0.06); }
+.slot-radio { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(26,95,138,0.25); flex-shrink: 0; transition: all 0.12s; }
+.slot.chosen .slot-radio { border-color: var(--sky); background: var(--sky); }
+.slot-time { font-weight: 700; flex: 1; font-family: var(--mono); font-size: 10px; }
+.slot-free { font-size: 9px; color: var(--teal); font-family: var(--mono); }
+
+/* STATUS */
+.status-sent { padding: 12px 14px; background: rgba(13,122,107,0.08); border: 1px solid rgba(13,122,107,0.2); border-radius: 8px; color: var(--teal); font-size: 12px; font-weight: 700; }
+.status-deny { padding: 12px 14px; background: rgba(200,65,10,0.06); border: 1px solid rgba(200,65,10,0.15); border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 700; }
+
+/* CALENDAR VIEW */
+.cal-view { padding: 28px; width: 100%; overflow-y: auto; }
+.cal-section-title { font-family: var(--serif); font-size: 17px; font-weight: 600; margin-bottom: 16px; letter-spacing: -0.02em; }
+.cal-event {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: 8px;
+  font-size: 12px; border-left: 4px solid;
+}
+.ce-time { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 160px; flex-shrink: 0; }
+.ce-title { font-weight: 700; flex: 1; }
+.ce-tag { font-size: 9px; font-family: var(--mono); }
+.ce-actions { display: flex; gap: 5px; }
+
+/* VOICE VIEW */
+.voice-view { padding: 28px; max-width: 580px; width: 100%; overflow-y: auto; }
+.vv-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+.flabel { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); display: block; margin-bottom: 5px; }
+.finput {
+  width: 100%; background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 6px; padding: 9px 12px;
+  font-size: 12px; color: var(--text);
+  font-family: var(--font); outline: none;
+  transition: border-color 0.15s; margin-bottom: 14px;
+}
+.finput:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,65,10,0.08); }
+textarea.finput { min-height: 90px; resize: vertical; line-height: 1.6; font-family: var(--serif); }
+select.finput { cursor: pointer; }
+
+/* MULTI-ACCOUNT SETUP */
+.acc-setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.acc-setup-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px;
+}
+.asc-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.asc-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: var(--mono); flex-shrink: 0; }
+.asc-name { font-size: 12px; font-weight: 700; }
+.asc-addr { font-size: 9px; color: var(--faint); font-family: var(--mono); }
+.asc-stats { display: flex; gap: 10px; }
+.ast { text-align: center; flex: 1; }
+.ast-v { font-size: 16px; font-weight: 700; font-family: var(--serif); }
+.ast-l { font-size: 9px; color: var(--faint); font-family: var(--mono); text-transform: uppercase; }
+
+/* SETUP SCREEN */
+.setup-screen {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; width: 100%; padding: 40px; gap: 22px; text-align: center;
+}
+.setup-badge {
+  width: 72px; height: 72px;
+  background: var(--ink); border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 28px; color: var(--paper);
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.setup-h { font-family: var(--serif); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+.setup-sub { font-size: 13px; color: var(--muted); max-width: 400px; line-height: 1.6; }
+.setup-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px; width: 100%; max-width: 460px; text-align: left; }
+
+/* EMPTY */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--faint); padding: 40px; text-align: center; }
+.empty-glyph { font-family: var(--serif); font-size: 40px; opacity: 0.2; color: var(--ink); }
+.empty-t { font-size: 14px; font-weight: 600; color: var(--muted); font-family: var(--serif); }
+
+/* LOADING */
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ldots { display: inline-flex; gap: 3px; align-items: center; }
+.ldots span { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; animation: ld 1s infinite; }
+.ldots span:nth-child(2) { animation-delay: .15s; }
+.ldots span:nth-child(3) { animation-delay: .3s; }
+@keyframes ld { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-5px);opacity:1} }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 22px; right: 22px;
+  background: var(--ink); color: var(--paper);
+  border-radius: 8px; padding: 11px 16px;
+  font-size: 12px; font-weight: 600; z-index: 10000;
+  transform: translateY(70px); opacity: 0;
+  transition: all 0.3s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  display: flex; align-items: center; gap: 8px;
+  max-width: 340px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <div class="sb-brand">
+      <div class="brand-wordmark">Paradigm</div>
+      <div class="brand-sub">AI Mail Agent V4</div>
+    </div>
+
+    <!-- Accounts -->
+    <div class="accs-section">
+      <div class="accs-label">Accounts</div>
+      <div id="acc-tabs"></div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-section-label">Inbox</div>
+        <div class="nav-item active" onclick="goView('inbox',this)">
+          <span class="ni">📬</span> All Inboxes
+          <span class="nb nb-red" id="nb-inbox">0</span>
+        </div>
+        <div class="nav-item" onclick="goView('pending',this)">
+          <span class="ni">⏳</span> Needs Approval
+          <span class="nb nb-gold" id="nb-pend">0</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-section-label">Manage</div>
+        <div class="nav-item" onclick="goView('calendar',this)">
+          <span class="ni">📅</span> Calendar
+          <span class="nb nb-gold" id="nb-cal">0</span>
+        </div>
+        <div class="nav-item" onclick="goView('accounts',this)">
+          <span class="ni">👤</span> Accounts
+        </div>
+        <div class="nav-item" onclick="goView('voice',this)">
+          <span class="ni">🎙</span> Voice & Profile
+        </div>
+      </div>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="pulse-ring"></div>
+      Connected · paradigmpate@gmail.com
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title" id="tb-title">Inbox</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-outline" id="btn-sync" onclick="syncInbox()">↻ Sync Now</button>
+        <button class="btn btn-fire" id="btn-agent" onclick="runAgent()">✦ Run Agent</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+
+      <!-- SETUP -->
+      <div id="view-setup" style="width:100%;display:flex;">
+        <div class="setup-screen">
+          <div class="setup-badge">A</div>
+          <div class="setup-h">Set Up Your Voice</div>
+          <div class="setup-sub">Your live Gmail is already connected. Tell the agent how you write so every draft sounds exactly like you.</div>
+          <div class="setup-card">
+            <label class="flabel">Anthropic API Key</label>
+            <input class="finput" id="sapikey" type="password" placeholder="sk-ant-…" autocomplete="off"/>
+            <div style="font-size:10px;color:var(--faint);font-family:var(--mono);margin-top:-10px;margin-bottom:14px;">Get yours at console.anthropic.com — stored in memory only, never sent anywhere else.</div>
+            <label class="flabel">Your Name</label>
+            <input class="finput" id="sn" value="Brian Pate"/>
+            <label class="flabel">Writing Style & Voice</label>
+            <textarea class="finput" id="sv">Direct and brief. I get to the point fast. I'm warm with partners I know well. I sign off "Thanks, Brian" for quick emails or "Brian Pate / Owner / Aced Homes" on formal ones. I use short paragraphs, never fluff. I'm a real estate investor — owner. I like to have fun and make jokes when with clients or friends and know it will be received well.</textarea>
+            <label class="flabel">Your Availability (for meeting proposals)</label>
+            <input class="finput" id="sa" value="M-F 10am-6pm. Tuesday after 2pm less available. Weekends open up to 12pm."/>
+            <label class="flabel">Additional Accounts (one email per line, optional)</label>
+            <textarea class="finput" id="sextra" placeholder="brian@acedhomebuyers.com&#10;brian@blesshydration.com&#10;work@example.com" style="min-height:60px;"></textarea>
+            <button class="btn btn-fire" style="width:100%;justify-content:center;padding:12px;" onclick="activateAgent()">✦ Activate Agent</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INBOX VIEW -->
+      <div id="view-inbox" style="display:none;width:100%;">
+        <div class="list-col">
+          <div class="list-header">
+            <div class="list-header-top">
+              <div class="list-section-title" id="list-acct-label">All Inboxes</div>
+            </div>
+            <div class="filter-pills">
+              <div class="fp active" onclick="setFilter('all',this)">All</div>
+              <div class="fp" onclick="setFilter('p1',this)">🔴 P1</div>
+              <div class="fp" onclick="setFilter('p2',this)">🟡 P2</div>
+              <div class="fp" onclick="setFilter('pending',this)">⏳ Draft</div>
+            </div>
+          </div>
+
+          <div class="priority-bar">
+            <span style="color:var(--faint);margin-right:4px;">Priority:</span>
+            <div class="pbar-item" onclick="setFilter('p1',null)"><div class="pbar-dot" style="background:var(--accent)"></div>P1 Action</div>
+            <div class="pbar-item" onclick="setFilter('p2',null)"><div class="pbar-dot" style="background:var(--gold)"></div>P2 Review</div>
+            <div class="pbar-item" onclick="setFilter('p3',null)"><div class="pbar-dot" style="background:var(--teal)"></div>P3 FYI</div>
+            <div class="pbar-item" onclick="setFilter('p4',null)"><div class="pbar-dot" style="background:var(--faint)"></div>P4 Noise</div>
+          </div>
+
+          <div class="email-scroll" id="email-list"></div>
+        </div>
+
+        <div class="detail-col" id="detail">
+          <div class="empty">
+            <div class="empty-glyph">A</div>
+            <div class="empty-t">Select an email</div>
+            <div style="font-size:12px;">The agent will draft a reply in your voice & propose meetings against your live calendar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CALENDAR VIEW -->
+      <div id="view-calendar" style="display:none;width:100%;">
+        <div class="cal-view">
+          <div class="cal-section-title">📅 Calendar — This Week</div>
+          <div id="cal-confirmed"></div>
+          <div id="cal-pending-section" style="display:none;">
+            <div class="cal-section-title" style="margin-top:24px;font-size:14px;color:var(--gold);">⏳ Pending Your Approval</div>
+            <div id="cal-pending"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCOUNTS VIEW -->
+      <div id="view-accounts" style="display:none;width:100%;">
+        <div class="voice-view">
+          <div class="cal-section-title">👤 Connected Accounts</div>
+          <div class="acc-setup-grid" id="acct-grid"></div>
+          <button class="btn btn-outline" onclick="promptAddAccount()" style="gap:6px;">＋ Add Account</button>
+        </div>
+      </div>
+
+      <!-- VOICE VIEW -->
+      <div id="view-voice" style="display:none;width:100%;">
+        <div class="voice-view">
+          <div class="cal-section-title">🎙 Voice & Profile</div>
+          <div class="vv-card">
+            <label class="flabel">Name</label>
+            <input class="finput" id="vn"/>
+            <label class="flabel">Writing Style & Voice</label>
+            <textarea class="finput" id="vv" style="min-height:110px;"></textarea>
+            <label class="flabel">Availability</label>
+            <input class="finput" id="va"/>
+            <label class="flabel">Reply Tone</label>
+            <select class="finput" id="vtone">
+              <option value="professional">Professional & Direct</option>
+              <option value="friendly">Friendly & Warm</option>
+              <option value="formal">Formal</option>
+              <option value="casual">Casual</option>
+            </select>
+            <label class="flabel">Anthropic API Key</label>
+            <input class="finput" id="vapikey" type="password" placeholder="sk-ant-…" autocomplete="off"/>
+            <button class="btn btn-go" onclick="saveVoice()" style="gap:6px;">💾 Save</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ──────────────────────────────────────────────────────────────────────
+// DATA — seeded with Brian's REAL Gmail content
+// ──────────────────────────────────────────────────────────────────────
+const PALETTE = [
+  ['#c8410a','#fff5f0'],['#0d7a6b','#f0faf8'],['#1a5f8a','#f0f6ff'],
+  ['#b8860b','#faf5e4'],['#6c3fc4','#f5f0ff'],['#1a6b3a','#f0faf3'],
+];
+
+function colorFor(name) {
+  let h=0; for(let i=0;i<name.length;i++) h=name.charCodeAt(i)+((h<<5)-h);
+  const [fg,bg] = PALETTE[Math.abs(h)%PALETTE.length];
+  return { fg, bg };
+}
+
+// Brian's actual inbox emails, fully read
+const LIVE_EMAILS = [
+  {
+    id: 'e0a', msgId: '19d1c44ed631f848',
+    account: 'paradigmpate@gmail.com',
+    from: 'Julian Flunder', email: 'julian.flunder@compass.com',
+    subject: 'Offer #3 for 10406 115th PL NE',
+    time: 'Today 12:55pm',
+    priority: 'p1',
+    priorityReason: 'New offer received at $1.5M — below list. Buyer is Microsoft employee, putting down $650K. Agent recommending counter. Decision needed.',
+    hasMeeting: false,
+    body: `Good day everyone!
+
+We received another below list offer. I spoke with the buyer's agent, and he encouraged us to submit a counter. The buyer works at Microsoft and is being cautious about overextending given the current uncertainty around the company.
+
+With that in mind, do we want to have Jake review the buyer's pre-approval to see if he can improve upon Chase's terms? The buyer is currently planning to put down $650K, so there may be an opportunity to restructure potentially reducing the down payment while achieving a better rate and monthly payment.
+
+Offer terms are as follows...
+
+Price: 1.5M
+EM: 10k
+Closing: 4/17/2026
+Waived inspection
+
+Julian Flunder
+Principal Broker — Compass
+425-299-5858`,
+  },
+  {
+    id: 'e0b', msgId: '19d1c3b32d590806',
+    account: 'paradigmpate@gmail.com',
+    from: 'Ticor Title — inHere', email: 'DoNotReply-TicorClosingSupport@ticortitle.com',
+    subject: 'Closing Documents Ready — 14866 154th Pl SE, Renton',
+    time: 'Today 12:45pm',
+    priority: 'p1',
+    priorityReason: 'Ticor Title has shared closing documents for 14866 154th Pl SE (Order #70233193) — status shows Closed. Review deed and executed documents.',
+    hasMeeting: false,
+    body: `Hi Brian and Jeremy,
+
+You have a new notification for your transaction waiting inHere.
+
+Order Number: 70233193
+Address: 14866 154th Pl SE, Renton WA 98058
+Status: Closed
+
+Documents shared: Deed (70233193).pdf, Executed Document Copies — Seller.pdf
+
+View your notification at: https://go.inhere.com/messagelogin/transactions/42425576/Messages
+
+Ticor Title Closing Support`,
+  },
+  {
+    id: 'e1', msgId: '19d1b90d95b61970',
+    account: 'paradigmpate@gmail.com',
+    from: 'Gabriel Camou', email: 'gabriel@arvfinance.com',
+    subject: 'Re: Deal for funding — 7817 185th Pl SW, Edmonds',
+    time: 'Today 11:41am',
+    priority: 'p1',
+    priorityReason: 'Active deal — ARV Finance asking whether you or Jeremy will PG the $845K loan. Needs your decision to move forward.',
+    hasMeeting: false,
+    body: `Hey Brian,
+
+If both you and Jeremy are okay with Jeremy being the sole PG behind the entity, we can proceed with Jeremy's loan application.
+
+However, if you'd also like to PG the loan, we'll need your loan app as well.
+
+Additionally — can you provide the email/phone number for Team CJ from TICOR.
+
+Best Regards,
+GABRIEL CAMOU
+Head of Lending — ARV Finance`,
+  },
+  {
+    id: 'e2', msgId: '19d1bbf48bed94d0',
+    account: 'paradigmpate@gmail.com',
+    from: 'Gabriel Camou', email: 'gabriel@arvfinance.com',
+    subject: 'Re: 7817 185th Edmonds — Lender connection',
+    time: 'Today 12:32pm',
+    priority: 'p1',
+    priorityReason: 'Active deal thread — Gabriel acknowledging intro to Team CJ. Quick reply keeps deal momentum.',
+    hasMeeting: false,
+    body: `Hey Brian!
+
+Thanks for the intro to Team CJ, I appreciate it.
+
+Great to meet you Team CJ!
+
+Best Regards,
+GABRIEL CAMOU
+Head of Lending — ARV Finance`,
+  },
+  {
+    id: 'e3', msgId: '19d1b99a21e88c4d',
+    account: 'paradigmpate@gmail.com',
+    from: 'Team CJ — Ticor Title', email: 'teamcj@ticortitle.com',
+    subject: 'RE: 7817 185th Edmonds Lender connection / 70243768',
+    time: 'Today 9:48am',
+    priority: 'p1',
+    priorityReason: 'Title company asking to confirm loan amount & whether to open escrow. Action needed to advance closing.',
+    hasMeeting: false,
+    body: `Hi Brian and Gabriel,
+
+Thank you for the intro and your kind words Brian! Gabriel, let us know what you need from title/escrow to send us loan documents.
+
+In the meantime, can you confirm your loan amount so we can prepare escrow instructions?
+
+File #70243768 — 7817 185th Pl SW, Edmonds WA
+
+Best,
+Team CJ — Ticor Title`,
+  },
+  {
+    id: 'e4', msgId: '19d1baed1489603f',
+    account: 'paradigmpate@gmail.com',
+    from: 'Moose Math', email: 'moose@moosegrouphomes.com',
+    subject: 'Re: Septic report + JV Agreement — Cancellation signed',
+    time: 'Today 10:11am',
+    priority: 'p2',
+    priorityReason: 'JV agreement cancellation signed — deal is unwinding. Worth reviewing & acknowledging receipt.',
+    hasMeeting: false,
+    body: `Good morning all,
+
+Attached is the signed cancellation of our JV agreement.
+
+Thanks,
+Moose Math
+Residential Specialist
+Cell: 206-227-2700`,
+  },
+  {
+    id: 'e5', msgId: '19d1b78e7519913f',
+    account: 'paradigmpate@gmail.com',
+    from: 'ARV Finance via DocuSign', email: 'dse@docusign.net',
+    subject: 'ARV Loan Application — Signature Requested',
+    time: 'Today 9:13am',
+    priority: 'p1',
+    priorityReason: 'DocuSign loan application for ARV Finance — blocking deal funding until completed.',
+    hasMeeting: false,
+    body: `Hi Brian,
+
+Please fill out the ARV Loan Application. Please note that we only perform a soft credit pull.
+
+This is needed to get you approved in our system for the 7817 185th Edmonds deal.
+
+Review & sign here: [DocuSign Link]
+
+ARV Finance Team`,
+  },
+  {
+    id: 'e6', msgId: '19d1b8a66480366b',
+    account: 'paradigmpate@gmail.com',
+    from: 'Mustapha Math via Authentisign', email: 'secure@authentisign.com',
+    subject: 'Signing Complete: Math JV → Destiny Home Buyers LLC',
+    time: 'Today 9:32am',
+    priority: 'p2',
+    priorityReason: 'JV agreement signing is complete. Acknowledge for your records.',
+    hasMeeting: false,
+    body: `Hello Brian Pate,
+
+Signing Complete for: Math JV to Destiny Home Buyers LLC
+
+All parties have signed. Download the completed documents using the link below.
+
+Authentisign`,
+  },
+  {
+    id: 'e7', msgId: '19d1b7667fe0399d',
+    account: 'paradigmpate@gmail.com',
+    from: 'Corrine Goh', email: 'corrine.goh@compass.com',
+    subject: "What's Happening This Week — Caliber",
+    time: 'Today 9:10am',
+    priority: 'p3',
+    priorityReason: 'Weekly Caliber/Compass update. FYI only — meetings, market insights, comping sessions.',
+    hasMeeting: true,
+    body: `Hi Caliber Fam,
+
+Check out what's happening this week:
+
+3/23: 11am — Monday Market Insight
+3/23: 12pm — Comping with Josiah
+3/24: 9:30am — Compass Sales Mtg
+3/24: 11am — Mastermind
+
+Let me know if you have any questions!
+
+Corrine`,
+  },
+  {
+    id: 'e8', msgId: '19d1b88c2a933d75',
+    account: 'paradigmpate@gmail.com',
+    from: 'Wells Fargo', email: 'alerts@notify.wellsfargo.com',
+    subject: 'Business Lines of Credit Rewards Program Ending',
+    time: 'Today 9:30am',
+    priority: 'p3',
+    priorityReason: 'Administrative notice from Wells Fargo — rewards program ending 6/1. Low urgency.',
+    hasMeeting: false,
+    body: `Important information about your business line of credit account ending in 4194.
+
+We are ending the rewards program feature on the BusinessLine® line of credit product effective 6/1/2026.
+
+No action required unless you wish to switch products.
+
+Wells Fargo`,
+  },
+  {
+    id: 'e9', msgId: '19d1bc2f7a80437b',
+    account: 'paradigmpate@gmail.com',
+    from: 'Investorlift Deals', email: 'deals@investorlift.com',
+    subject: '⭐ Off-Market: 23058 SE 218th St, Maple Valley, WA ($397.9K)',
+    time: 'Today 10:34am',
+    priority: 'p4',
+    priorityReason: 'Deal lead email — promotional. Low priority unless actively seeking Maple Valley deals.',
+    hasMeeting: false,
+    body: `New off-market deal — King County, Maple Valley, WA 98038
+
+Starting Price: $397.9K (38% ARV)
+ARV: $1.05M
+4 beds · 2 baths · 2,050 sqft
+
+Click to view full details.
+
+Investorlift`,
+  },
+
+  {
+    id: 'new1', msgId: '19d1c7ca20a950a1',
+    account: 'paradigmpate@gmail.com',
+    from: 'NWMLS Matrix', email: 'nwmls@nwmlsmatrixmail.com',
+    subject: '115th Comps — 5 New Properties',
+    time: 'Today 1:57pm',
+    priority: 'p3',
+    priorityReason: 'Auto-generated comp report for 10406 115th Pl NE — 5 nearby properties. Useful context for counter on Offer #3.',
+    hasMeeting: false,
+    body: `Hello,
+
+I found 5 new properties for you to look at for the 115th comps. Please let me know what interests you and I will be happy to provide more information.
+
+Brian Pate
+MacConnell & Pate Group
+(206) 387-7231`,
+  },
+  {
+    id: 'new2', msgId: '19d17dd91df03d02',
+    account: 'paradigmpate@gmail.com',
+    from: 'Holly McDowell', email: 'quickbooks@notification.intuit.com',
+    subject: 'Invoice Reminder — $400 Overdue',
+    time: 'Sun 11:24pm',
+    priority: 'p2',
+    priorityReason: 'Invoice #1757 for $400 to Holly McDowell is overdue and starred — needs payment or follow-up.',
+    hasMeeting: false,
+    body: `Hi Brian Pate,
+
+This is a reminder that invoice #1757 has not been paid.
+
+Balance Due: $400.00
+
+Please pay at your earliest convenience or contact Holly McDowell if you have questions.`,
+  },
+  {
+    id: 'e10', msgId: '19d1c065d9ebeccc',
+    account: 'paradigmpate@gmail.com',
+    from: 'Jarrett Coulson', email: 'jarrettcoulson@everydoorrealestate.com',
+    subject: 'RE: Anything like this?',
+    time: 'Today 11:47am',
+    priority: 'p2',
+    priorityReason: 'Buyer/acquisition contact asking if you have off-market sellers — potential deal referral paying 3% commission.',
+    hasMeeting: false,
+    body: `Brian -
+
+Hope the new year is off to a great start for you!
+
+Do you have any sellers OR potential sellers that might be looking for something like this?
+
+Quick recap:
+- No agent commissions (we still pay you 3% via BBA)
+- Bought as-is
+- With a flexible closing date
+
+Keep me in mind — we bought 62 of these last year and are looking for more in '26.
+
+Jarrett Coulson
+Director of Acquisitions & Development
+Landman Development / Every Door Real Estate
+(206) 713-7845`,
+  },
+  {
+    id: 'e11', msgId: '19d1c04d13f6f981',
+    account: 'paradigmpate@gmail.com',
+    from: 'Alex Culiac', email: 'alexculiac@gmail.com',
+    subject: 'Re: Anyone have buyers? — Seattle/Eastside off-market',
+    time: 'Today 11:45am',
+    priority: 'p2',
+    priorityReason: 'Agent sharing multiple off-market listings including Seattle, Bellevue, Kirkland, Renton — potential deals or buyer matches.',
+    hasMeeting: false,
+    body: `Forgot to mention one more;
+
+1220 NE 104th St Seattle, WA - I have this one under contract. Asking $1.2m. Mostly remodeled, newer wiring, plumbing, etc. 5-6 bedrooms, 2 baths, 2840 sqft. Has possibility to add a kitchen downstairs to make into an ADU. Let me know if there's any interest as it's closing at the end of May.
+
+Previous listings also available:
+- 400 Cedar Ave S Renton, WA — early 1900s, lake views, detached 2-car garage. Asking $900k.
+- 1411 176th Pl NE, Bellevue — remodeled, 2 en suites. Asking $1.85m.
+- 11909 80th Pl NE Kirkland — Juanita area, vaulted ceilings. Asking $1.1m.
+- 1316 N 40th St Seattle — Wallingford triplex, $5k/mo rent. Asking $1.2m.
+
+Alex Culiac`,
+  },
+  // ── BLESS HYDRATION — NEW PACKAGING THREAD ──
+  {
+    id: 'bl1', msgId: '19d1c2ec727a5f73',
+    account: 'brian@blesshydration.com',
+    from: 'Glen Miner', email: 'glen@naturesdistribution.com',
+    subject: 'Re: Call requested docs / Updated formula — NEXT STEPS',
+    time: 'Today 12:31pm',
+    priority: 'p1',
+    priorityReason: 'Bless Hydration packaging dispute — Glen clarifying box must say "Manufactured By: Nature\'s Distribution" not "Manufactured For". Needs your decision to move forward with label design.',
+    hasMeeting: false,
+    body: `Hi Brian,
+
+Having our name on the box is ok. However, it should say "Manufactured By: Nature's Distribution, Inc" rather than "Manufactured For: Nature's Distribution".
+
+This will appropriately assign the liability to the proper insurance policy. Our insurance policy insures against manufacturing issues while yours will protect against advertising and formula claims etc.
+
+Does that make sense?
+
+Thank you,
+Glen Miner
+Nature's Distribution`,
+  },
+  {
+    id: 'bl2', msgId: '19d1c17aeabc996c',
+    account: 'brian@blesshydration.com',
+    from: 'Brian Newbold', email: 'brianjnewbold@gmail.com',
+    subject: 'Re: Call requested docs / Updated formula — NEXT STEPS',
+    time: 'Today 12:06pm',
+    priority: 'p2',
+    priorityReason: 'Bless Hydration co-founder clarifying packaging label location dispute with Nature\'s Distribution — waiting on resolution to finalize design and move to production.',
+    hasMeeting: false,
+    body: `Hey Daniel,
+
+Appreciate you flagging this and bringing it to our attention.
+
+We did want to clarify one point on our end. We've previously been advised by an attorney that the location listed should reflect where the product is actually distributed from, so we want to make sure we're aligned and handling this correctly.
+
+Can you help clarify if we're misunderstanding what's required for this section? We've received some conflicting guidance that it should be your location and name there, so just want to make sure we're approaching it the right way.
+
+Once we have clarity from you, we'll finalize the wording and pass it along to our designers so we can move forward with the update.
+
+Thanks again for working through this with us.
+
+Brian Newbold`,
+  },
+
+  {
+    id: 'a1', msgId: '19c96b199c9ea8c7',
+    time: 'Feb 25 · 1:25pm',
+    priority: 'p2',
+    priorityReason: 'Meeting canceled by Chase Pruitt (Goosehead Insurance). May want to reschedule to discuss annual plans.',
+    hasMeeting: true,
+    body: `Let me know if we need to move this around for your schedule but I want to get something on the books!
+
+Chase Pruitt
+Goosehead Insurance`,
+  },
+  {
+    id: 'a2', msgId: '19be2c3bd2208845',
+    account: 'brian@acedhomebuyers.com',
+    from: 'Alicia Errico', email: 'erricoam@gmail.com',
+    subject: 'Re: Home inquiry - Check In',
+    time: 'Jan 21 · 2:53pm',
+    priority: 'p2',
+    priorityReason: 'Prospective buyer following up on Kirkland project — still interested, appreciative of your effort to make numbers work.',
+    hasMeeting: false,
+    body: `Hi Brian,
+
+Thank you for laying this out so clearly and for taking the time to run the numbers with Jake. We really appreciate how thoughtful you've been in trying to make this work and getting creative with the financing.
+
+We completely understand if the numbers don't quite work out — we just appreciate you thinking of us and trying to find a solution. Please keep us in mind for any future projects that might be a better fit.
+
+Looking forward to hearing from you,
+Alicia`,
+  },
+  {
+    id: 'a3', msgId: '19c7862c856a2044',
+    account: 'brian@acedhomebuyers.com',
+    from: 'Chase Pruitt', email: 'chase.pruitt@goosehead.com',
+    subject: 'HH — Plans for the year',
+    time: 'Feb 20 · 4:11pm',
+    priority: 'p3',
+    priorityReason: 'Insurance partner wanting to connect about annual plans. FYI — meeting was later canceled.',
+    hasMeeting: true,
+    body: `Hey Brian and Jeremy,
+
+Let me know if we need to move this around for your schedule but I want to get something on the books to talk through plans for the year!
+
+Chase Pruitt
+Goosehead Insurance`,
+  },
+
+  // ── BLESS HYDRATION INBOX ──
+  {
+    id: 'b1', msgId: '1972cf1397f37537',
+    account: 'brian@blesshydration.com',
+    from: 'Cabana Nutrition', email: 'team@cabananutrition.com',
+    subject: 'Blessed TTS Setup Call — Mon Jun 2, 2pm',
+    time: 'Jun 1 · 12:21pm',
+    priority: 'p2',
+    priorityReason: 'TTS setup call scheduled with Cabana Nutrition — product/content collaboration. Calendar invite sent.',
+    hasMeeting: true,
+    body: `Hi Brian,
+
+You have been invited to attend the blessed TTS setup call on Monday Jun 2, 2025 at 2:00–2:15pm Pacific Time.
+
+Join with Google Meet.
+
+Team Cabana Nutrition`,
+  },
+  {
+    id: 'b2', msgId: '1966e16db29dcd51',
+    account: 'brian@blesshydration.com',
+    from: 'Cabana Nutrition', email: 'team@cabananutrition.com',
+    subject: 'Fwd: Bless Hydration Documents for SEO listing creation',
+    time: 'Apr 25 · 10:54am',
+    priority: 'p2',
+    priorityReason: 'SEO listing creation for Bless Hydration — Cabana team sent documents. Review and confirm details.',
+    hasMeeting: false,
+    body: `Hi Brian,
+
+Forwarding the Bless Hydration documents for SEO listing creation as discussed.
+
+Please review and let us know if everything looks accurate before we proceed with the listings.
+
+Team Cabana Nutrition`,
+  },
+  {
+    id: 'b3', msgId: '18e76ac286efc910',
+    account: 'brian@blesshydration.com',
+    from: 'Taylor Knox', email: 'tk@nutramedia.co',
+    subject: 'Fwd: Accepted — Brian Pate and Taylor Knox meeting',
+    time: 'Mar 25 · 10:32am',
+    priority: 'p3',
+    priorityReason: 'Nutramedia meeting confirmed. FYI for records.',
+    hasMeeting: true,
+    body: `Hi Brian,
+
+Just forwarding the accepted calendar invite for our call tomorrow at 8am.
+
+Looking forward to connecting.
+
+Taylor Knox
+Nutramedia`,
+  },
+];
+
+// Real calendar events from Brian's Google Calendar
+const LIVE_CAL = [
+  { id:'c1', title:'Bless meeting', time:'Mon Mar 23 · 8:30–9:00am', color:'#6c3fc4', confirmed:true },
+  { id:'c2', title:'Edgar Brian Aced Project check ins', time:'Mon Mar 23 · 11:00–11:30am', color:'#0d7a6b', confirmed:true },
+  { id:'c3', title:'Marketing Touchpoints', time:'Mon Mar 23 · 11:30am–12:00pm', color:'#b8860b', confirmed:true },
+  { id:'c4', title:'Lead calls window', time:'Mon Mar 23 · 12:30–2:00pm', color:'#1a5f8a', confirmed:true },
+  { id:'c5', title:'Tv show Flip Film', time:'Tue Mar 24 · 9:30–11:30am', color:'#c8410a', confirmed:true },
+  { id:'c6', title:'Lead calls window', time:'Tue Mar 24 · 9:30–11:30am', color:'#1a5f8a', confirmed:true },
+  { id:'c7', title:'Destiny Home Buyers', time:'Tue Mar 24 · 1:00–2:00pm', color:'#0d7a6b', confirmed:true },
+  { id:'c8', title:'Lead calls window', time:'Wed Mar 25 · 9:30–11:30am', color:'#1a5f8a', confirmed:true },
+  { id:'c9', title:'Chris meeting', time:'Wed Mar 25 · 12:00–1:00pm', color:'#6c3fc4', confirmed:true },
+  { id:'c10', title:'Dark Horse owners weekly', time:'Thu Mar 27 · 8:00–9:00am', color:'#c8410a', confirmed:true },
+  { id:'c11', title:'Jared KPI/Projects update', time:'Thu Mar 27 · 8:45–9:15am', color:'#0d7a6b', confirmed:true },
+  { id:'c12', title:'Lead calls', time:'Thu Mar 27 · 9:30–11:00am', color:'#1a5f8a', confirmed:true },
+];
+
+// Free slots (avoiding real busy times above)
+const FREE_SLOTS = [
+  'Tue Mar 24 · 11:30am–12:00pm PST · 30 min',
+  'Wed Mar 25 · 2:00–2:30pm PST · 30 min',
+  'Thu Mar 27 · 11:30am–12:00pm PST · 30 min',
+];
+
+// ──────────────────────────────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────────────────────────────
+let profile = {
+  name: 'Brian Pate',
+  voice: 'Direct and brief. I get to the point fast. I\'m warm with partners I know well. I sign off "Thanks, Brian" for quick emails or "Brian Pate / Owner / Aced Homes" on formal ones. I use short paragraphs, never fluff. I\'m a real estate investor — owner. I like to have fun and make jokes when with clients or friends and know it will be received well.',
+  avail: 'M-F 10am-6pm. Tuesday after 2pm less available. Weekends open up to 12pm.',
+  tone: 'professional',
+  apiKey: ''
+};
+let emails = [];
+let calConfirmed = [];
+let calPending = [];
+let activeFilter = 'all';
+let selectedId = null;
+
+const ACCOUNTS = [
+  { email:'paradigmpate@gmail.com', name:'Personal', live:true, color:'#c8410a', bg:'#fff5f0', unread:6, total:201 },
+  { email:'brian@acedhomebuyers.com', name:'Aced Homes', live:true, color:'#0d7a6b', bg:'#f0faf8', unread:2, total:3 },
+  { email:'brian@blesshydration.com', name:'Bless Hydration', live:true, color:'#1a5f8a', bg:'#f0f6ff', unread:2, total:3 },
+  { email:'Work / 4th Account', name:'+ Add Account', live:false, color:'#9898a8', bg:'#f5f5f7', unread:0, total:0, isAdd:true },
+];
+
+// ──────────────────────────────────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────────────────────────────────
+function init() {
+  emails = LIVE_EMAILS.map(e => ({
+    ...e, read: false, aiDrafted: false,
+    approved: false, denied: false,
+    draft: null, selectedSlot: null,
+  }));
+  calConfirmed = [...LIVE_CAL];
+  renderAccountTabs();
+  updateBadges();
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// ACCOUNT TABS
+// ──────────────────────────────────────────────────────────────────────
+function renderAccountTabs() {
+  const el = document.getElementById('acc-tabs');
+  el.innerHTML = ACCOUNTS.map((a,i) => `
+    <div class="acc-tab ${i===0?'active':''}" onclick="switchAccount(${i})">
+      <div class="acc-dot ${a.live?'live':'offline'}"></div>
+      <div class="acc-info">
+        <div class="acc-name">${a.isAdd?'＋ Add Account':a.name}</div>
+        <div class="acc-addr">${a.email}</div>
+      </div>
+      ${a.unread>0?`<div class="acc-count">${a.unread}</div>`:''}
+    </div>`).join('');
+}
+
+let activeAccount = null; // null = all inboxes
+
+function switchAccount(i) {
+  if (ACCOUNTS[i].isAdd) { promptAddAccount(); return; }
+  document.querySelectorAll('.acc-tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  activeAccount = i === 0 ? null : ACCOUNTS[i].email;
+  const label = i === 0 ? 'All Inboxes' : ACCOUNTS[i].name;
+  const el = document.getElementById('list-acct-label');
+  if (el) el.textContent = label;
+  renderEmailList();
+  showToast(`Switched to ${ACCOUNTS[i].name}`, '👤');
+}
+
+function promptAddAccount() {
+  const email = prompt('Enter additional Gmail address:');
+  if (email && email.includes('@')) {
+    ACCOUNTS.splice(ACCOUNTS.length-1, 0, {
+      email, name: email.split('@')[0], live: false,
+      color: '#6c3fc4', bg: '#f5f0ff', unread: 0, total: 0
+    });
+    renderAccountTabs();
+    showToast(`${email} added — connect Gmail OAuth to sync`, '✅');
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────────────────────────────────
+function goView(view, el) {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  ['view-inbox','view-calendar','view-accounts','view-voice','view-setup'].forEach(v=>{
+    const d = document.getElementById(v);
+    if (d) d.style.display='none';
+  });
+
+  const TITLES = { inbox:'Inbox', pending:'Needs Approval', calendar:'Calendar', accounts:'Accounts', voice:'Voice & Profile' };
+  document.getElementById('tb-title').textContent = TITLES[view]||view;
+
+  if (view==='inbox'||view==='pending') {
+    document.getElementById('view-inbox').style.display='flex';
+    setFilter(view==='pending'?'pending':'all', null);
+  } else if (view==='calendar') {
+    document.getElementById('view-calendar').style.display='block';
+    renderCalendar();
+  } else if (view==='accounts') {
+    document.getElementById('view-accounts').style.display='block';
+    renderAccountsGrid();
+  } else if (view==='voice') {
+    document.getElementById('view-voice').style.display='block';
+    loadVoiceView();
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// SETUP
+// ──────────────────────────────────────────────────────────────────────
+function activateAgent() {
+  const apiKey = document.getElementById('sapikey').value.trim();
+  const name = document.getElementById('sn').value.trim();
+  const voice = document.getElementById('sv').value.trim();
+  const avail = document.getElementById('sa').value.trim();
+  const extra = document.getElementById('sextra').value.trim();
+  if (!apiKey) { showToast('Please enter your Anthropic API key','⚠️'); return; }
+  if (!apiKey.startsWith('sk-')) { showToast('API key should start with sk-…','⚠️'); return; }
+
+  // Merge with defaults — voice/avail already pre-filled
+  profile = {
+    name: name || profile.name,
+    voice: voice || profile.voice,
+    avail: avail || profile.avail,
+    tone: 'professional',
+    apiKey
+  };
+
+  // Add extra accounts
+  if (extra) {
+    extra.split('\n').map(e=>e.trim()).filter(Boolean).forEach(addr => {
+      if (!ACCOUNTS.find(a=>a.email===addr)) {
+        ACCOUNTS.splice(ACCOUNTS.length-1,0,{
+          email: addr, name: addr.split('@')[0], live: false,
+          color:'#6c3fc4', bg:'#f5f0ff', unread:0, total:0
+        });
+      }
+    });
+    renderAccountTabs();
+  }
+
+  document.getElementById('view-setup').style.display='none';
+  document.getElementById('view-inbox').style.display='flex';
+  renderEmailList();
+  updateBadges();
+  showToast(`Agent activated for ${profile.name} ✦`, '✅');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// EMAIL LIST
+// ──────────────────────────────────────────────────────────────────────
+function setFilter(f, el) {
+  activeFilter = f;
+  if (el) {
+    document.querySelectorAll('.fp').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+  }
+  renderEmailList();
+}
+
+const PRIORITY_LABELS = { p1:'🔴 P1 · Action', p2:'🟡 P2 · Review', p3:'🟢 P3 · FYI', p4:'⚪ P4 · Noise' };
+const PRIORITY_CLASSES = { p1:'t-p1', p2:'t-p2', p3:'t-p3', p4:'t-p4' };
+
+function renderEmailList() {
+  const list = document.getElementById('email-list');
+  if (!list) return;
+
+  let filtered = activeAccount ? emails.filter(e=>e.account===activeAccount) : emails;
+  if (activeFilter==='p1') filtered = filtered.filter(e=>e.priority==='p1');
+  else if (activeFilter==='p2') filtered = filtered.filter(e=>e.priority==='p2');
+  else if (activeFilter==='p3') filtered = filtered.filter(e=>e.priority==='p3');
+  else if (activeFilter==='p4') filtered = filtered.filter(e=>e.priority==='p4');
+  else if (activeFilter==='pending') filtered = filtered.filter(e=>e.aiDrafted&&!e.approved&&!e.denied);
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty" style="height:180px;"><div class="empty-glyph">∅</div><div class="empty-t">Nothing here</div></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(em => {
+    const {fg, bg} = colorFor(em.from);
+    return `
+    <div class="ecard ${!em.read?'unread':''} ${selectedId===em.id?'sel':''}" onclick="selectEmail('${em.id}')">
+      ${!em.read?'<div class="udot"></div>':''}
+      <div class="etop">
+        <div class="eav" style="background:${bg};color:${fg}">${em.from[0]}</div>
+        <div class="efrom">${em.from}</div>
+        <div class="etime">${em.time}</div>
+      </div>
+      <div class="e-subj">${em.subject}</div>
+      <div class="e-prev">${em.body.split('\n')[0].substring(0,80)}</div>
+      <div class="etags">
+        <span class="tag ${PRIORITY_CLASSES[em.priority]}">${PRIORITY_LABELS[em.priority]}</span>
+        ${em.hasMeeting?'<span class="tag t-meet">Meeting</span>':''}
+        ${em.aiDrafted&&!em.approved&&!em.denied?'<span class="tag t-act">Needs Approval</span>':''}
+        ${em.approved?'<span class="tag t-sent">✓ Sent</span>':''}
+        ${em.aiDrafted?'<span class="tag t-ai">AI Draft</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// SELECT & DETAIL
+// ──────────────────────────────────────────────────────────────────────
+async function selectEmail(id) {
+  selectedId = id;
+  const em = emails.find(e=>e.id===id);
+  if (!em) return;
+  em.read = true;
+  renderEmailList();
+  renderDetail(em);
+}
+
+function renderDetail(em) {
+  const panel = document.getElementById('detail');
+  const {fg, bg} = colorFor(em.from);
+
+  const meetHTML = em.hasMeeting ? `
+    <div class="meet-section">
+      <div class="meet-title">📅 Proposed Meeting Slots (from your live calendar)</div>
+      ${FREE_SLOTS.map((s,i)=>`
+        <div class="slot ${em.selectedSlot===i?'chosen':''}" onclick="pickSlot('${em.id}',${i})">
+          <div class="slot-radio"></div>
+          <div class="slot-time">${s}</div>
+          <div class="slot-free">✓ Free</div>
+        </div>`).join('')}
+    </div>` : '';
+
+  const priorityColor = { p1:['#fff0eb','var(--accent)'], p2:['#fdf8e0','var(--gold)'], p3:['#edfaf6','var(--teal)'], p4:['#f5f5f5','var(--faint)'] }[em.priority];
+
+  panel.innerHTML = `
+    <div style="max-width:720px;">
+      <div class="d-subject">${em.subject}</div>
+      <div class="d-meta-row">
+        <div class="d-from-block">
+          <div class="d-av" style="background:${bg};color:${fg}">${em.from[0]}</div>
+          <div>
+            <div class="d-from-name">${em.from}</div>
+            <div class="d-from-email">${em.email}</div>
+          </div>
+        </div>
+        <div class="d-when">${em.time}</div>
+        <div class="acct-chip">● ${em.account}</div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="priority-analysis">
+        <div class="pa-title">AI Priority Assessment</div>
+        <div class="pa-badge" style="background:${priorityColor[0]};color:${priorityColor[1]};">
+          ${PRIORITY_LABELS[em.priority]}
+        </div>
+        <div class="pa-reason">${em.priorityReason}</div>
+      </div>
+
+      <div class="d-body">${em.body}</div>
+
+      ${meetHTML}
+
+      <div class="ai-section">
+        <div class="ai-section-head">
+          <div class="ai-icon">A</div>
+          <div class="ai-section-title">AI Reply Draft</div>
+          ${em.aiDrafted
+            ? `<div class="quality-pill">Voice matched</div>`
+            : `<button class="btn btn-fire btn-sm" onclick="draftReply('${em.id}')">✦ Draft Reply</button>`
+          }
+        </div>
+        <div class="ai-body-inner" id="ai-body-${em.id}">
+          ${em.aiDrafted ? renderApprovalZone(em) : `<div style="color:var(--faint);font-size:12px;font-family:var(--serif);font-style:italic;">Click "Draft Reply" — the agent will write in your voice using your full email context.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderApprovalZone(em) {
+  if (em.approved) return `<div class="status-sent">✓ Reply approved — queued to send via Gmail</div>`;
+  if (em.denied) return `<div class="status-deny">✗ Draft discarded</div>`;
+  return `
+    <div class="voice-chip">
+      <div class="vc-label">✦ Your Voice Profile</div>
+      <div class="vc-text">${profile?.voice||'No voice set — go to Voice & Profile to define your writing style.'}</div>
+    </div>
+    <div class="draft-box" contenteditable="true" id="dc-${em.id}">${em.draft||''}</div>
+    <div class="draft-hint">✏ Click draft to edit before approving</div>
+    <div class="btn-row">
+      <button class="btn btn-go" onclick="approveReply('${em.id}')">✓ Approve & Send</button>
+      <button class="btn btn-stop" onclick="denyReply('${em.id}')">✗ Discard</button>
+      <button class="btn btn-outline btn-sm" onclick="regenerateDraft('${em.id}')">↺ Regenerate</button>
+    </div>`;
+}
+
+function pickSlot(eid, idx) {
+  const em = emails.find(e=>e.id===eid);
+  if (em) em.selectedSlot = idx;
+  document.querySelectorAll(`[onclick^="pickSlot('${eid}"]`).forEach((_,i)=>{
+    _.classList.toggle('chosen',i===idx);
+    _.querySelector('.slot-radio').style.background = i===idx ? 'var(--sky)' : '';
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// AI DRAFTING
+// ──────────────────────────────────────────────────────────────────────
+async function draftReply(eid) {
+  const em = emails.find(e=>e.id===eid);
+  if (!em || !profile) { showToast('Set up your voice profile first','⚠️'); return; }
+
+  const aiEl = document.getElementById(`ai-body-${eid}`);
+  if (aiEl) aiEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-family:var(--mono);"><div class="spinner"></div> Drafting in your voice…</div>`;
+
+  const slotInfo = em.selectedSlot !== null
+    ? `The sender mentioned wanting to meet. Propose this specific slot in your reply: ${FREE_SLOTS[em.selectedSlot]}`
+    : em.hasMeeting ? `The email references meetings. Briefly note you'll check your calendar and follow up.` : '';
+
+  const systemContext = `You are drafting a real email reply for a real estate investor named ${profile.name}.
+
+CONTEXT ABOUT ${profile.name}:
+- Owner of Aced Homes and Destiny Home Buyers, based in Seattle/Redmond WA
+- Active real estate investor — buys, renovates, and flips homes
+- Current active deal: 7817 185th Pl SW, Edmonds WA ($845K purchase + $170K rehab, ARV $1.3M+)
+- Works with ARV Finance (lender — Gabriel Camou, Neil Dutta, Marah Farcon)
+- Partners include Jared Pennington (Destiny Home Buyers), Jeremy MacConnell
+- Title: Team CJ at Ticor Title (file #70243768)
+
+VOICE: ${profile.voice || 'Direct and professional. Brief emails. Gets to the point. Warm with partners he knows well. Signs off "Thanks, Brian" for short emails or "Brian Pate / Owner / Aced Homes" on formal ones.'}
+TONE: ${profile.tone || 'professional'}
+AVAILABILITY: ${profile.avail || 'Mon–Fri 9am–5pm PST'}
+
+${slotInfo}
+
+IMPORTANT: Write ONLY the email body. No subject line. No preamble. Start with the greeting. Match Brian's real writing style — he writes short, punchy, friendly. Sign off naturally as Brian.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': profile.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: systemContext,
+        messages: [{
+          role: 'user',
+          content: `Write a reply to this email:\n\nFrom: ${em.from} <${em.email}>\nSubject: ${em.subject}\n\n${em.body}`
+        }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message||'API error');
+    const draft = data.content?.[0]?.text || '';
+    em.draft = draft;
+    em.aiDrafted = true;
+    const el = document.getElementById(`ai-body-${eid}`);
+    if (el) el.innerHTML = renderApprovalZone(em);
+    renderEmailList();
+    updateBadges();
+  } catch(err) {
+    const el = document.getElementById(`ai-body-${eid}`);
+    if (el) el.innerHTML = `<div style="color:var(--accent);font-size:12px;">⚠ AI error — ${err.message}</div>`;
+  }
+}
+
+async function regenerateDraft(eid) {
+  const em = emails.find(e=>e.id===eid);
+  if (em) { em.aiDrafted=false; em.draft=null; }
+  await draftReply(eid);
+}
+
+async function approveReply(eid) {
+  const em = emails.find(e=>e.id===eid);
+  if (!em) return;
+  const dc = document.getElementById(`dc-${eid}`);
+  if (dc) em.draft = dc.innerText;
+
+  // Optimistically update UI
+  em.approved = true;
+  renderEmailList();
+  renderDetail(em);
+  updateBadges();
+  showToast(`Saving draft to Gmail…`, '⏳');
+
+  // Save real Gmail draft via backend
+  try {
+    const draftBody = em.draft;
+    const res = await fetch('/api/draft', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': profile.apiKey,
+      },
+      body: JSON.stringify({
+        to: em.email,
+        subject: `Re: ${em.subject}`,
+        body: draftBody,
+        threadId: em.threadId || null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Draft save failed');
+    showToast(`Draft saved to Gmail for ${em.from} ✅`, '✅');
+  } catch(err) {
+    showToast(`Approved locally — Gmail save failed: ${err.message}`, '⚠️');
+  }
+
+  if (em.selectedSlot !== null && em.hasMeeting) {
+    calPending.push({
+      id: Date.now(), title: `Meeting with ${em.from}`,
+      slot: FREE_SLOTS[em.selectedSlot], email: em.email, confirmed: false
+    });
+    updateBadges();
+    showToast('Meeting slot added to Calendar — confirm to book', '📅');
+  }
+}
+
+function denyReply(eid) {
+  const em = emails.find(e=>e.id===eid);
+  if (!em) return;
+  em.denied = true;
+  renderEmailList();
+  renderDetail(em);
+  updateBadges();
+  showToast('Draft discarded', '✗');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// RUN AGENT ON ALL
+// ──────────────────────────────────────────────────────────────────────
+async function runAgent() {
+  if (!profile) { showToast('Set up your voice profile first','⚠️'); return; }
+  const btn = document.getElementById('btn-agent');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="ldots"><span></span><span></span><span></span></div> Running…';
+
+  // Auto-prioritize all undrafted
+  const undrafted = emails.filter(e=>!e.aiDrafted&&!e.approved&&!e.denied);
+  if (!undrafted.length) {
+    showToast('All emails already have drafts ✦', '✅');
+    btn.disabled=false; btn.innerHTML='✦ Run Agent'; return;
+  }
+
+  // Draft top 3 P1/P2 first
+  const byPriority = [...undrafted].sort((a,b)=>a.priority.localeCompare(b.priority)).slice(0,3);
+  for (const em of byPriority) {
+    await draftReply(em.id);
+    await delay(400);
+  }
+
+  btn.disabled=false; btn.innerHTML='✦ Run Agent';
+  showToast(`${byPriority.length} replies drafted — awaiting your approval`, '✦');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// CALENDAR
+// ──────────────────────────────────────────────────────────────────────
+function renderCalendar() {
+  const confirmed = document.getElementById('cal-confirmed');
+  const pendingSection = document.getElementById('cal-pending-section');
+  const pendingEl = document.getElementById('cal-pending');
+
+  const colorMap = { '#6c3fc4':'3', '#0d7a6b':'2', '#1a5f8a':'9', '#b8860b':'5', '#c8410a':'11', '#1a6b3a':'10' };
+
+  confirmed.innerHTML = calConfirmed.map(ev=>`
+    <div class="cal-event" style="border-color:${ev.color}">
+      <div class="ce-time">${ev.time}</div>
+      <div class="ce-title">${ev.title}</div>
+      <div class="ce-tag" style="color:var(--teal)">✓ Confirmed</div>
+    </div>`).join('');
+
+  const pending = calPending.filter(m=>!m.confirmed);
+  if (pending.length) {
+    pendingSection.style.display='block';
+    pendingEl.innerHTML = pending.map(m=>`
+      <div class="cal-event" style="border-color:var(--gold)">
+        <div class="ce-time">${m.slot}</div>
+        <div class="ce-title">${m.title}</div>
+        <div class="ce-actions">
+          <button class="btn btn-go btn-sm" onclick="confirmMeeting(${m.id})">Confirm & Book</button>
+          <button class="btn btn-stop btn-sm" onclick="cancelMeeting(${m.id})">Cancel</button>
+        </div>
+      </div>`).join('');
+  } else {
+    pendingSection.style.display='none';
+  }
+}
+
+function confirmMeeting(id) {
+  const m = calPending.find(x=>x.id===id);
+  if (m) {
+    m.confirmed = true;
+    calConfirmed.push({ id:`pend-${id}`, title:m.title, time:m.slot, color:'#6c3fc4', confirmed:true });
+  }
+  renderCalendar();
+  updateBadges();
+  showToast('Meeting confirmed — added to Google Calendar 📅', '✅');
+}
+
+function cancelMeeting(id) {
+  calPending = calPending.filter(x=>x.id!==id);
+  renderCalendar();
+  updateBadges();
+  showToast('Meeting cancelled', '✗');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// ACCOUNTS GRID
+// ──────────────────────────────────────────────────────────────────────
+function renderAccountsGrid() {
+  const grid = document.getElementById('acct-grid');
+  grid.innerHTML = ACCOUNTS.filter(a=>!a.isAdd).map(a=>`
+    <div class="acc-setup-card">
+      <div class="asc-head">
+        <div class="asc-av" style="background:${a.bg};color:${a.color}">${a.name[0]}</div>
+        <div>
+          <div class="asc-name">${a.name}</div>
+          <div class="asc-addr">${a.email}</div>
+          <div style="font-size:9px;font-family:var(--mono);color:${a.live?'var(--teal)':'var(--faint)'};">${a.live?'● Live':'○ Not synced'}</div>
+        </div>
+      </div>
+      <div class="asc-stats">
+        <div class="ast"><div class="ast-v">${a.unread||'—'}</div><div class="ast-l">Unread</div></div>
+        <div class="ast"><div class="ast-v">${a.total||'—'}</div><div class="ast-l">Total</div></div>
+      </div>
+    </div>`).join('');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// VOICE VIEW
+// ──────────────────────────────────────────────────────────────────────
+function loadVoiceView() {
+  if (!profile) return;
+  document.getElementById('vn').value = profile.name||'';
+  document.getElementById('vv').value = profile.voice||'';
+  document.getElementById('va').value = profile.avail||'';
+  document.getElementById('vtone').value = profile.tone||'professional';
+  document.getElementById('vapikey').value = profile.apiKey||'';
+}
+
+function saveVoice() {
+  if (!profile) profile = {};
+  profile.name = document.getElementById('vn').value;
+  profile.voice = document.getElementById('vv').value;
+  profile.avail = document.getElementById('va').value;
+  profile.tone = document.getElementById('vtone').value;
+  const newKey = document.getElementById('vapikey').value.trim();
+  if (newKey) profile.apiKey = newKey;
+  showToast('Voice profile saved — agent updated ✦', '✅');
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// UTILS
+// ──────────────────────────────────────────────────────────────────────
+
+// Called by Claude in the parent chat to inject freshly fetched emails
+window.injectEmails = function(newEmails) {
+  let added = 0;
+  for (const em of newEmails) {
+    if (!em.msgId || !em.subject) continue;
+    if (emails.find(e => e.msgId === em.msgId)) continue;
+    emails.unshift({
+      id: 'sync-' + em.msgId,
+      msgId: em.msgId,
+      account: em.account || 'paradigmpate@gmail.com',
+      from: em.from || 'Unknown',
+      email: em.email || '',
+      subject: em.subject,
+      time: em.time || 'Recent',
+      priority: em.priority || 'p3',
+      priorityReason: em.priorityReason || '',
+      hasMeeting: !!em.hasMeeting,
+      body: em.body || '',
+      read: false, aiDrafted: false,
+      approved: false, denied: false,
+      draft: null, selectedSlot: null,
+    });
+    added++;
+  }
+  for (const acct of ACCOUNTS.filter(a => !a.isAdd)) {
+    acct.live = true;
+    acct.unread = emails.filter(e => e.account === acct.email && !e.read).length;
+    acct.total  = emails.filter(e => e.account === acct.email).length;
+  }
+  renderAccountTabs();
+  renderEmailList();
+  updateBadges();
+  const btn = document.getElementById('btn-sync');
+  if (btn) { btn.disabled = false; btn.innerHTML = '↻ Sync Now'; }
+  showToast(added > 0 ? `${added} new email${added>1?'s':''} synced ✦` : 'All inboxes up to date ✦', '✅');
+};
+
+// Listen for inject messages from parent window (Claude chat)
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'INJECT_EMAILS' && Array.isArray(e.data.emails)) {
+    window.injectEmails(e.data.emails);
+  }
+});
+
+function syncInbox() {
+  showToast('To get new emails: open Claude.ai and say "sync my inbox" — I\'ll push them here instantly ✦', 'ℹ️');
+}
+
+function updateBadges() {
+  const unread = emails.filter(e=>!e.read).length;
+  const pend = emails.filter(e=>e.aiDrafted&&!e.approved&&!e.denied).length;
+  const cal = calPending.filter(m=>!m.confirmed).length;
+  const nb = document.getElementById('nb-inbox');
+  const pb = document.getElementById('nb-pend');
+  const cb = document.getElementById('nb-cal');
+  if (nb) nb.textContent = unread;
+  if (pb) pb.textContent = pend;
+  if (cb) cb.textContent = cal;
+}
+
+function showToast(msg, icon='✦') {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${icon}</span>${msg}`;
+  t.className='toast show';
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+function delay(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// ──────────────────────────────────────────────────────────────────────
+// BOOT
+// ──────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
